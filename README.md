@@ -19,7 +19,7 @@ and whether learners keep learning.** I work through 63 self-graded challenges a
 ## Why this project
 
 <!-- TODO: this is a draft. Edit it until it sounds like you, or delete what you don't want public. -->
-I work as a quality analyst in edtech, where I analyse sales-call audits, mis-selling, NPS and revenue with SQL, Excel and Power BI.
+I work as a quality data analyst in edtech, where I analyse sales-call audits, mis-selling, NPS and revenue with SQL, Excel and Power BI.
 Learnova mirrors that world end to end, so I could practise the data-engineering side (ingestion, modelling, history,
 reconciliation, performance) on business problems I understand, and prove each answer against an automatic grader instead of eyeballing it.
 
