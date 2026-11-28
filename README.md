@@ -259,4 +259,4 @@ or your attempts roll back. Upgrading from v1: `psql -d learnova -f 00_upgrade.s
 
 ## Contact
 
-**Stanley Raphel** · [LinkedIn](www.linkedin.com/in/stanley-raphel-34738b238) · [Email](mailto:stanley.raphel@gmail.com)
+**Stanley Raphel** · [LinkedIn](www.linkedin.com/in/stanley-raphel-34738b238)  [Email](mailto:stanley.raphel@gmail.com)
