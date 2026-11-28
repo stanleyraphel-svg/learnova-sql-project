@@ -1,0 +1,4 @@
+gateway_ref,txn_time,amount_paise,status,fee_paise
+pay_601cad69b344c5,2024-06-23T03:42:00Z,648000,captured,12960
+pay_b6f7e7734a8695,2024-06-23T04:18:57Z,21420000,captured,0
+pay_c1a74dafb041b6,2024-06-23T12:23:36Z,19750000,captured,0

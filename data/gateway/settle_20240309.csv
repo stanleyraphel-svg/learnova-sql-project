@@ -1,0 +1,6 @@
+gateway_ref,txn_time,amount_paise,status,fee_paise
+pay_7b4fd0c7fde1e2,2024-03-08T08:14:00+05:30,669300,captured,0
+pay_c9121ae167ee77,2024-03-08T09:17:06+05:30,13300000,captured,266000
+pay_799664728fe8f3,2024-03-08T09:34:00Z,2953500,captured,0
+pay_12f33deaa8baa4,2024-03-08T11:13:00Z,2793700,captured,0
+pay_50c783faa4d2bf,2024-03-08T12:01:00Z,1743700,captured,34874

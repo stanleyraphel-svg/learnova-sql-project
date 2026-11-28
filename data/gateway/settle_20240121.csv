@@ -1,0 +1,4 @@
+gateway_ref,txn_time,amount_paise,status,fee_paise
+pay_b54c7dfde2e460,2024-01-19T19:48:37Z,25340000,captured,0
+pay_0d0c7b4b594da2,2024-01-20T12:05:01+05:30,2012500,captured,0
+pay_4c9d1b1d762720,2024-01-20T20:25:26+05:30,864000,captured,0

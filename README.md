@@ -1,0 +1,263 @@
+# Learnova — End-to-End SQL for Analytics and Data Engineering
+
+![PostgreSQL 15+](https://img.shields.io/badge/PostgreSQL-15%2B-336791?logo=postgresql&logoColor=white)
+![Rows](https://img.shields.io/badge/data-1.58M%20rows-informational)
+![Challenges](https://img.shields.io/badge/challenges-63-blue)
+<!-- TODO: update the number as you solve challenges -->
+![Solved](https://img.shields.io/badge/solved-0%2F63-lightgrey)
+
+A simulated edtech company in PostgreSQL, from raw partner files and payment-gateway settlements to a modelled mart and the
+questions a business actually asks: **which channels bring paying learners, whether mis-selling on sales calls hurts NPS, how much EMI money is overdue,
+and whether learners keep learning.** I work through 63 self-graded challenges across ingestion, analytics, data modelling and database engineering.
+
+> **About this repository.** The practice environment (data generator, challenge set and automatic grader) was built with
+> Claude, Anthropic's AI assistant, to my specification. **The solutions in [`my_solutions/`](my_solutions/) and the write-ups below
+> are my own work.** The reference solutions are deliberately not published, so the challenges stay fair for anyone who tries them.
+
+---
+
+## Why this project
+
+<!-- TODO: this is a draft. Edit it until it sounds like you, or delete what you don't want public. -->
+I work as a quality analyst in edtech, where I analyse sales-call audits, mis-selling, NPS and revenue with SQL, Excel and Power BI.
+Learnova mirrors that world end to end, so I could practise the data-engineering side (ingestion, modelling, history,
+reconciliation, performance) on business problems I understand, and prove each answer against an automatic grader instead of eyeballing it.
+
+## The business problem
+
+Learnova sells online programs (Data Science, MBA, Cloud...) to working professionals across India:
+
+**Marketing** buys leads → **counsellors** call them → some **enrol** into a cohort and pay in full, in EMIs or with a loan →
+learners study on the **LMS**, raise **support tickets** and answer **NPS** surveys → the **quality team** audits sales calls for mis-selling.
+
+Leadership doesn't fully trust its numbers. Partner files arrive in different formats, the same person signs up several times, counsellors
+move between teams, the payment gateway's records don't quite match the CRM, and reports are slow. The challenges build a trustworthy data
+foundation, then use it to answer: *where should we spend, who sells well and honestly, how much of the money is real, and are learners
+actually happy and learning?*
+
+## Architecture
+
+```mermaid
+flowchart TB
+    F1["Partner lead CSVs<br/>3 dialects"] --> L
+    F2["897 gateway files<br/>+ control-total manifest"] --> L
+    F3["HR change feed<br/>JSON Lines"] --> L
+    L["<b>landing / raw</b><br/>everything as text · Level 0"]
+    L --> S["<b>stg</b><br/>parsed · cleaned · matched<br/>L6.01–L6.04"]
+    L --> C["<b>core</b><br/>CDC replay · SCD Type 2<br/>L6.05–L6.07"]
+    L --> X["<b>reconciliation</b><br/>gateway vs CRM<br/>L6.08"]
+    OLTP[("<b>Operational database</b><br/>crm · sales · fin · lms<br/>cx · mkt · qa · ref")] --> X
+    S --> M["<b>mart</b><br/>date dimension · daily KPIs<br/>materialized views"]
+    C --> M
+    OLTP --> M
+    M --> A["<b>Analytics</b><br/>Levels 1–5 and 8"]
+    OLTP --> A
+```
+
+## The data
+
+**1,582,141 rows in 23 tables across 9 schemas**, generated deterministically, so every install is byte-identical
+and every answer can be checked automatically.
+
+| Schema | Main tables | Rows |
+|---|---|---|
+| `crm` | leads, lead_stage_events, calls, counsellors | 59,862 leads · 219,943 funnel events · 353,670 calls |
+| `qa` | call_audits (mis-selling flags, issue arrays) | 9,330 |
+| `sales` / `fin` | enrolments, payments, EMI schedules, refunds | 4,145 enrolments · 18,265 payments |
+| `lms` | cohorts, learner_events (JSONB payload that changes shape between app versions) | 637,886 events |
+| `cx` | nps_responses, tickets (SLA in business hours) | 4,600 · 4,150 |
+| `mkt` | ad_spend, touchpoints | 89,736 · 136,690 |
+| `raw` | partner lead files, gateway settlements, HR change feed: all text, as received | 6,110 · 17,815 · 181 |
+
+```mermaid
+erDiagram
+    COUNSELLORS ||--o{ LEADS : "is assigned"
+    COUNSELLORS ||--o{ CALLS : "makes"
+    LEADS ||--o{ LEAD_STAGE_EVENTS : "moves through"
+    LEADS ||--o{ TOUCHPOINTS : "was reached by"
+    LEADS ||--o{ CALLS : "receives"
+    CALLS ||--o| CALL_AUDITS : "is audited in"
+    LEADS ||--o{ ENROLMENTS : "converts to"
+    PROGRAMS ||--o{ ENROLMENTS : "is sold as"
+    COHORTS ||--o{ ENROLMENTS : "hosts"
+    ENROLMENTS ||--o{ PAYMENTS : "is paid by"
+    ENROLMENTS ||--o{ EMI_SCHEDULE : "is scheduled in"
+    ENROLMENTS ||--o{ REFUNDS : "is refunded by"
+    ENROLMENTS ||--o{ LEARNER_EVENTS : "logs"
+    ENROLMENTS ||--o{ NPS_RESPONSES : "is rated in"
+    ENROLMENTS ||--o{ TICKETS : "raises"
+```
+
+The raw files are deliberately messy: six date formats, five money formats (`₹1,25,000`, `1.25 L`, `125k`...), seven phone formats,
+null tokens, duplicates, a mix of UTC and IST timestamps, an out-of-order change feed and a settlement file that arrived damaged.
+
+## What the challenges cover
+
+| Level | Focus | Example business question |
+|---|---|---|
+| 0 · Ingestion | `\copy`, CSV dialects, control totals, JSON Lines | Did every file the gateway sent arrive intact? |
+| 1 · Foundations | joins, FILTER, ranges, NULL traps | Which programs lose the most learners to refunds and drop-outs? |
+| 2 · Window functions | ranking, running totals, frames, gap-filling | Who are the top closers per vertical? How did collections trend? |
+| 3 · Time and behaviour | gaps and islands, sessions, retention, funnels | How fast are new leads called? Are tickets answered within SLA in business hours? |
+| 4 · Semi-structured data | JSONB, arrays, regex, multiranges | What do unhappy learners complain about? |
+| 5 · Advanced analytics | attribution, CAC/ROAS, correlation, LTV, FIFO | Which channels bring paying learners, and does mis-selling lower NPS? |
+| 6 · Data engineering | parsing, dedup, entity matching, CDC, SCD2, reconciliation, MERGE | Which team really earned last year's revenue? Does the gateway match the CRM? |
+| 7 · Engine room | indexes, partitioning, triggers, row-level security, queues, tuning | Can each counsellor see only their own team's data, and can the slow report run fast? |
+| 8 · Boss fights | graphs, recursion, data quality, revenue recognition | How many real people are behind 59,862 sign-ups? How much revenue is still deferred? |
+
+The full challenge book is in [`CHALLENGES.md`](CHALLENGES.md).
+
+---
+
+## Featured case studies
+
+<!--
+TODO: fill these in as you solve them. Keep each one short: a recruiter should be able to read it in a minute.
+For "My approach": 3–5 sentences in your own words, plus at most ~15 lines of your key SQL.
+For "Result": the numbers your query produced.
+For "At scale": how you would do it on 100× the data, or in Fabric / Databricks (crossplatform/PORTING.md helps).
+Then delete this comment and the [square-bracket] placeholders.
+-->
+
+### 1. Identity resolution: how many real people are behind 59,862 sign-ups? · `L8.01`
+
+**Business problem.** People sign up more than once, sometimes with the same email, sometimes the same phone, sometimes both.
+Counted naively, lead volumes and conversion rates are inflated and counsellors end up calling the same person twice.
+
+**What makes it hard.** Matching must be transitive: if lead A shares a phone with B, and B shares an email with C, all three are one
+person, even though A and C share nothing. No `GROUP BY` can see that; it is a connected-components problem on a graph.
+
+**My approach.** [...]
+
+**Result.** [... distinct persons, ... with more than one sign-up, largest cluster ...]
+
+**At scale.** [...]
+
+### 2. Keeping history honest: CDC replay → SCD Type 2 → point-in-time attribution · `L6.05–L6.07`
+
+**Business problem.** Counsellors move between teams and get promoted. Crediting a 2025 sale to the team a counsellor is in *today*
+misstates every team's past performance.
+
+**What makes it hard.** The HR change feed arrives duplicated and out of order (the true order is the log sequence number), contains
+no-op re-saves and deleted test records, and only some attributes should create a new version, while others (name, email) are simply overwritten.
+
+**My approach.** [...]
+
+**Result.** [... how much revenue moves between teams when attributed at the time of sale ...]
+
+**At scale.** [...]
+
+### 3. Reconciling the payment gateway with the CRM · `L0.02`, `L6.08`
+
+**Business problem.** Finance needs every rupee in the gateway's settlement files to match a payment in the CRM, and every mismatch explained.
+
+**What makes it hard.** 897 daily files and a control-total manifest (one file arrives damaged), lines re-sent in later files, amounts in paise,
+and timestamps that mix UTC (`Z`) with India time (`+05:30`): a naive cast silently shifts times by five and a half hours.
+
+**My approach.** [...]
+
+**Result.** [... matched / amount mismatches / missing on each side ...]
+
+**At scale.** [...]
+
+### 4. Making a slow report fast · `L7.01`, `L7.08`
+
+**Business problem.** A counsellor-performance report written with correlated subqueries is too slow to run on demand.
+
+**What makes it hard.** The rewrite must return exactly the same 282 rows and run at least 8× faster than the original on the same machine.
+Indexes alone don't get there.
+
+**My approach.** [...]
+
+**Result.** [original ... ms → mine ... ms (...× faster), as measured by the grader]
+
+**At scale.** [...]
+
+---
+
+## Skills practised
+
+| Area | Techniques |
+|---|---|
+| **Analytical SQL** | window functions (ROWS vs RANGE frames, LAG/LEAD, NTILE, ranking), gaps and islands, sessionization, cohort retention, ordered funnels, percentiles, correlation and regression, multi-touch attribution, CAC/ROAS, LTV curves, FIFO allocation |
+| **Data engineering** | bulk file ingestion, CSV dialects, control totals, JSON Lines, defensive parsing, standardisation, deduplication, entity resolution, CDC replay, SCD Type 2, point-in-time joins, reconciliation, idempotent incremental loads with MERGE, date dimension |
+| **Database engineering** | indexing and EXPLAIN, expression / covering / GIN indexes, range partitioning, generic audit triggers, row-level security, materialized views with concurrent refresh, a SKIP LOCKED job queue, query rewriting |
+| **Semi-structured data** | JSONB with schema drift, building JSON documents, arrays, regex, range types and multiranges |
+| **Advanced SQL** | recursive CTEs with cycle detection, graph connected components, revenue recognition and deferred revenue |
+| **Other platforms** | Level 0 and 6 solutions mapped to T-SQL (SQL Server / Fabric Warehouse) and Spark SQL (Databricks / Fabric Lakehouse) in [`crossplatform/`](crossplatform/) |
+
+## Progress
+
+<!-- TODO: update as you go. For proof, run SELECT * FROM grader.scoreboard; in pgAdmin, take a screenshot,
+save it as docs/scoreboard.png, and uncomment the image line below. -->
+<!-- ![My scoreboard](docs/scoreboard.png) -->
+
+| Level | Solved | Points |
+|---|---|---|
+| 0 · Ingestion | 0 / 3 | 0 / 75 |
+| 1 · Foundations | 0 / 7 | 0 / 70 |
+| 2 · Window functions | 0 / 9 | 0 / 135 |
+| 3 · Time and behaviour | 0 / 8 | 0 / 160 |
+| 4 · Semi-structured data | 0 / 7 | 0 / 140 |
+| 5 · Advanced analytics | 0 / 6 | 0 / 150 |
+| 6 · Data engineering | 0 / 10 | 0 / 300 |
+| 7 · Engine room | 0 / 8 | 0 / 240 |
+| 8 · Boss fights | 0 / 5 | 0 / 250 |
+| **Total** | **0 / 63** | **0 / 1,520** |
+
+---
+
+## Run it yourself
+
+Requires **PostgreSQL 15+** (any normal install). From the project folder:
+
+```bash
+createdb learnova
+psql -d learnova -f 00_install.sql      # 1–3 minutes; ends with a data check where every table should say OK
+```
+
+Then, in any SQL client:
+
+```sql
+SELECT * FROM grader.board;                                   -- all 63 challenges and your status
+SELECT * FROM grader.check('L1.01', $$ SELECT ... $$);        -- submit a query challenge
+SELECT * FROM grader.verify('L6.05');                         -- check a build / behaviour challenge
+SELECT * FROM grader.why;                                     -- after a FAIL: which rows and columns are wrong
+SELECT * FROM grader.scoreboard;                              -- points and rank
+```
+
+**How grading works.** The grader compares your result with an answer key that stores only short hashes of the expected values, so
+nothing is spoiled. Row order and column names don't matter; values and column order do. After a failure, `grader.why` matches your rows
+to the expected ones by their key columns and tells you which keys are unexpected, missing or duplicated, and which columns are wrong,
+without revealing any expected value. Build challenges are checked by querying the objects you created, and behaviour challenges by
+exercising them (updates, deletes, switching roles) inside a transaction that is rolled back. The two timed challenges are measured against
+the naive version on *your* machine.
+
+**Notes.** Level 0 uses `\copy`, so run it in psql from the project folder (not pgAdmin's Query Tool). Keep auto-commit on in GUI clients,
+or your attempts roll back. Upgrading from v1: `psql -d learnova -f 00_upgrade.sql` keeps your progress.
+
+## Repository layout
+
+```
+├── 00_install.sql          installs everything (keeps your progress on re-runs)
+├── 00_upgrade.sql          v1 → v2 upgrade, grader only
+├── 01_schema.sql           9 schemas, 23 tables, constraints and comments
+├── 02_seed.sql             deterministic data generator
+├── 03_grader.sql           answer key (hashes only), diagnostics, behaviour tests, scoreboard
+├── CHALLENGES.md           the challenge book
+├── data/                   raw files for Level 0
+├── crossplatform/          T-SQL and Spark SQL versions of Levels 0 and 6, PORTING.md
+└── my_solutions/           my solutions, by level
+```
+
+## Honest notes
+
+* **The data is synthetic.** Names, companies and numbers are generated. Business patterns (for example the link between mis-selling and
+  NPS) were built into the generator, so they are practice material, not findings about any real company.
+* **Reference solutions are not published**, to keep the challenges fair. The answer key in `03_grader.sql` contains only hashes.
+* **The T-SQL and Spark SQL files in `crossplatform/` have not been run** on those platforms; the PostgreSQL versions are the tested ones.
+
+## Contact
+
+<!-- TODO: add your links -->
+**Stanley Raphel** · [LinkedIn](https://www.linkedin.com/in/your-profile) · [Email](mailto:you@example.com)

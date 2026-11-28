@@ -1,0 +1,5 @@
+gateway_ref,txn_time,amount_paise,status,fee_paise
+pay_185b582ff88bc4,2024-02-18T02:48:30+05:30,1900000,captured,38000
+pay_e185ec076cbae9,2024-02-17T22:41:59Z,24000000,refunded,0
+pay_ecb68cad6f71e6,2024-02-18T12:18:48Z,23275000,failed,0
+pay_ece55804a0a848,2024-02-18T12:44:48Z,23275000,captured,0

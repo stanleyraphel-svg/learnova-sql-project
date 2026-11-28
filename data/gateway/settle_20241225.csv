@@ -1,0 +1,9 @@
+gateway_ref,txn_time,amount_paise,status,fee_paise
+pay_faefe986beeb2a,2024-12-24T13:19:00+05:30,1665000,captured,0
+pay_7ffa305d85e53a,2024-12-24T08:23:00Z,1627500,captured,0
+pay_d316c3deccffb2,2024-12-24T09:07:00Z,761200,captured,0
+pay_31b1641fab017a,2024-12-24T10:34:00Z,846000,captured,0
+pay_ce811ead99889d,2024-12-24T12:00:00Z,3255000,captured,0
+pay_c5b46545154c75,2024-12-24T12:45:00Z,760500,captured,15210
+pay_6433578dc5e8d1,2024-12-24T14:18:00Z,2401800,captured,48036
+pay_d63586fbafca9d,2024-12-24T18:04:00Z,1543500,failed,0
