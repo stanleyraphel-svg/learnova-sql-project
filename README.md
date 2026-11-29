@@ -111,20 +111,15 @@ The full challenge book is in [`CHALLENGES.md`](CHALLENGES.md).
 
 ## Featured case studies
 
-
-For "My approach": 3–5 sentences in your own words, plus at most ~15 lines of your key SQL.
-For "Result": the numbers your query produced.
-For "At scale": how you would do it on 100× the data, or in Fabric / Databricks (crossplatform/PORTING.md helps).
-Then delete this comment and the [square-bracket] placeholders.
 -->
 
-1. Identity resolution: how many real people are behind 59,662 sign-ups? · L8.01
+**1. Identity resolution: how many real people are behind 59,662 sign-ups? · L8.01**
 
 Business problem. People sign up more than once, sometimes with the same email, sometimes the same phone, sometimes both. Counted naively, lead volumes and conversion rates are inflated and counsellors end up calling the same person twice.
 
 What makes it hard. Matching must be transitive: if lead A shares a phone with B, and B shares an email with C, all three are one person, even though A and C share nothing. No GROUP BY can see that; it is a connected-components problem on a graph.
 
-My approach.
+**My approach.**
 
 Normalised the identifiers of every non-test lead (emails lower-cased and trimmed, blanks turned into NULL) and stacked them as typed keys (e:<email>, p:<phone>), so an email can never collide with a phone and two empty values never link two people.
 Built an edge list of leads that share at least one key, then ran a recursive CTE that spreads each lead's id along those edges. UNION (not UNION ALL) stops the walk when it comes back round a loop. Each lead's person id is the smallest lead id that can reach it, which is a stable cluster label across re-runs.
@@ -134,13 +129,13 @@ Result. {persons} distinct people behind 59,662 non-test sign-ups. {multi_lead_p
 
 At scale. The recursive SQL is fine for tens of thousands of leads. For millions, the same key-to-lead graph goes into Spark GraphFrames connectedComponents() (or iterative label propagation). Identifiers are normalised and blocked first, and known placeholder values are kept on a blocklist. The output is persisted as a crosswalk table (lead_id → person_id) that every downstream model joins to, refreshed incrementally because new leads only touch the clusters they connect to. A fuzzy-matching pass on the unmatched remainder (similar names, typo'd emails) would be the next step.
 
-2. Keeping history honest: CDC replay → SCD Type 2 → point-in-time attribution · L6.05–L6.07
+**2. Keeping history honest: CDC replay → SCD Type 2 → point-in-time attribution · L6.05–L6.07**
 
 Business problem. Counsellors move between teams and get promoted. Crediting a 2025 sale to the team a counsellor is in today misstates every team's past performance.
 
 What makes it hard. The HR change feed arrives duplicated and out of order (the true order is the log sequence number), contains no-op re-saves and deleted test records, and only some attributes should create a new version, while others (name, email) are simply overwritten.
 
-My approach.
+**My approach.**
 
 Replay: ordered the feed by lsn, never by arrival order (load_seq), and treated re-delivered events (same counsellor, same lsn) as one. Current state = each counsellor's latest event, dropped if it is a D. A two-way EXCEPT against crm.counsellors proved the rebuilt table identical.
 SCD Type 2: turned each JSON after-image into a typed row with jsonb_populate_record. A new version starts only when a tracked column (role, team, manager, city, exit date) changes, detected NULL-safely with ROW(...) IS DISTINCT FROM the previous event, so a NULL → date exit counts as a change. Name and email are Type 1: every version carries the latest value. valid_from is the commit time, valid_to is the next version's valid_from (or 9999-12-31), plus an is_current flag.
@@ -150,13 +145,13 @@ Result. ₹{moved_bookings} of 2025 bookings ({moved_pct}% of ₹{total_bookings
 
 At scale. In a lakehouse the same logic maps onto a CDC stream (e.g. Debezium → Kafka → Delta) applied with MERGE or Databricks' change-apply feature stored as SCD Type 2, sequenced by lsn and tracking history only on the chosen columns. The version's surrogate key is resolved once, at fact-load time, so BI tools use a plain one-to-many relationship and every report is point-in-time by default.
 
-3. Reconciling the payment gateway with the CRM · L0.02, L6.08
+**3. Reconciling the payment gateway with the CRM · L0.02, L6.08**
 
 Business problem. Finance needs every rupee in the gateway's settlement files to match a payment in the CRM, and every mismatch explained.
 
 What makes it hard. 897 daily files and a control-total manifest (one file arrives damaged), lines re-sent in later files, amounts in paise, and timestamps that mix UTC (Z) with India time (+05:30): a naive cast silently shifts times by five and a half hours.
 
-My approach.
+**My approach.**
 
 Ingestion: loaded every settlement file with its file name and line number, validated each file against the manifest's control totals, and quarantined the file that did not match instead of loading it partially.
 Normalising the gateway side: counted exact re-sent lines once, kept only captured lines, converted paise to rupees, and parsed every timestamp as timestamptz (which respects Z or +05:30) before converting it with AT TIME ZONE 'Asia/Kolkata'. Casting the text straight to timestamp would silently drop the offset.
@@ -166,13 +161,13 @@ Result. {matched} transactions matched (₹{matched_amount}). {amount_mismatch} 
 
 At scale. Run daily and incrementally by settlement date, with loads keyed on file and line so re-runs are idempotent. Persist the reconciliation output as a table with an owner and status per exception, and alert when any non-MATCHED count rises. The same recipe (normalise → deduplicate → full outer join → classify) covers bank statements against the ledger and refunds requested against refunds processed.
 
-4. Making a slow report fast · L7.01, L7.08
+**4. Making a slow report fast · L7.01, L7.08**
 
 Business problem. A counsellor-performance report written with correlated subqueries is too slow to run on demand.
 
 What makes it hard. The rewrite must return exactly the same 282 rows and run at least 8× faster than the original on the same machine. Indexes alone don't get there.
 
-My approach.
+**My approach.**
 
 Diagnosed with EXPLAIN (ANALYZE): the report builds a counsellor × month grid and runs three correlated subqueries per cell, one of them with a nested EXISTS per lead. Its month filter, to_char(created_at, 'YYYY-MM') = ..., wraps the column in a function, so no index can help.
 Rewrote it as "aggregate once, join onto the grid": one GROUP BY per source table (leads per counsellor-month, connected talk time per counsellor-month), each LEFT JOINed onto the grid.
