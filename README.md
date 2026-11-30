@@ -4,7 +4,7 @@
 ![Rows](https://img.shields.io/badge/data-1.58M%20rows-informational)
 ![Challenges](https://img.shields.io/badge/challenges-63-blue)
 <!-- TODO: update the number as you solve challenges -->
-![Solved](https://img.shields.io/badge/solved-0%2F63-lightgrey)
+![Solved](https://img.shields.io/badge/solved-63%2F63-lightgrey)
 
 A simulated edtech company in PostgreSQL, from raw partner files and payment-gateway settlements to a modelled mart and the
 questions a business actually asks: **which channels bring paying learners, whether mis-selling on sales calls hurts NPS, how much EMI money is overdue,
