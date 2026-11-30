@@ -4,7 +4,7 @@
 ![Rows](https://img.shields.io/badge/data-1.58M%20rows-informational)
 ![Challenges](https://img.shields.io/badge/challenges-63-blue)
 <!-- TODO: update the number as you solve challenges -->
-![Solved](https://img.shields.io/badge/solved-63%2F63-lightgrey)
+![Solved](https://img.shields.io/badge/solved-60%2F63-lightgrey)
 
 A simulated edtech company in PostgreSQL, from raw partner files and payment-gateway settlements to a modelled mart and the
 questions a business actually asks: **which channels bring paying learners, whether mis-selling on sales calls hurts NPS, how much EMI money is overdue,
@@ -196,15 +196,15 @@ Checked for "super-keys" (placeholder phones or emails shared by many leads) bef
 | Level | Solved | Points |
 |---|---|---|
 | 0 · Ingestion | 0 / 3 | 0 / 75 |
-| 1 · Foundations | 0 / 7 | 0 / 70 |
-| 2 · Window functions | 0 / 9 | 0 / 135 |
-| 3 · Time and behaviour | 0 / 8 | 0 / 160 |
-| 4 · Semi-structured data | 0 / 7 | 0 / 140 |
-| 5 · Advanced analytics | 0 / 6 | 0 / 150 |
-| 6 · Data engineering | 0 / 10 | 0 / 300 |
-| 7 · Engine room | 0 / 8 | 0 / 240 |
-| 8 · Boss fights | 0 / 5 | 0 / 250 |
-| **Total** | **0 / 63** | **0 / 1,520** |
+| 1 · Foundations | 7 / 7 | 70 / 70 |
+| 2 · Window functions | 9 / 9 | 135 / 135 |
+| 3 · Time and behaviour | 8 / 8 | 160 / 160 |
+| 4 · Semi-structured data | 7 / 7 | 140 / 140 |
+| 5 · Advanced analytics | 6 / 6 | 150 / 150 |
+| 6 · Data engineering | 10 / 10 | 300 / 300 |
+| 7 · Engine room | 8 / 8 | 240 / 240 |
+| 8 · Boss fights | 5 / 5 | 250 / 250 |
+| **Total** | **63 / 63** | **0 / 1,520** |
 
 ---
 
