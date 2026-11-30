@@ -204,7 +204,7 @@ Checked for "super-keys" (placeholder phones or emails shared by many leads) bef
 | 6 · Data engineering | 10 / 10 | 300 / 300 |
 | 7 · Engine room | 8 / 8 | 240 / 240 |
 | 8 · Boss fights | 5 / 5 | 250 / 250 |
-| **Total** | **63 / 63** | **0 / 1,520** |
+| **Total** | **60 / 63** | **1445 / 1,520** |
 
 ---
 
